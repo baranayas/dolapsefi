@@ -1,0 +1,20 @@
+{
+  "name": "DolapŞefi — Elimdekilerle Ne Pişirsem?",
+  "short_name": "DolapŞefi",
+  "description": "Evdeki malzemelerinle bugün ne pişirsen?",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#f8f6f1",
+  "background_color": "#f8f6f1",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
