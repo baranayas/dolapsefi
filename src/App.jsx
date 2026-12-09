@@ -268,7 +268,7 @@ function RecipeDetail({ recipe, pantry, favorites, checkedIngredients, setChecke
             <h1>{recipe.name}</h1>
             <button onClick={onFavorite} className={`favorite-button detail-favorite ${isFavorite ? 'is-favorite' : ''}`} aria-label={isFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}><Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} /></button>
           </div>
-          <div className="detail-meta"><span><Clock3 size={15} /> {recipe.minutes} dakika</span><span><ChefHat size={15} /> {recipe.level}</span><span><Leaf size={15} /> {recipe.cost}</span></div>
+          <div className="detail-meta"><span><Clock3 size={15} /> {recipe.minutes} dakika</span><span><ChefHat size={15} /> {recipe.level}</span><span><Leaf size={15} /> {recipe.cost}</span><span className="serving-calorie-badge">{recipe.servings} • ~{recipe.calories} kcal</span></div>
           <p>Evdeki malzemelerinle, mis gibi bir ev yemeği.</p>
         </div>
       </div>
@@ -283,6 +283,7 @@ function RecipeDetail({ recipe, pantry, favorites, checkedIngredients, setChecke
             {recipe.ingredients.map((ingredient) => {
               const isAvailable = pantry.includes(ingredient)
               const isChecked = checkedIngredients.includes(ingredient)
+              const label = recipe.ingredientAmounts[ingredient]
               return (
                 <button
                   key={ingredient}
@@ -290,7 +291,7 @@ function RecipeDetail({ recipe, pantry, favorites, checkedIngredients, setChecke
                   onClick={() => setCheckedIngredients((current) => isChecked ? current.filter((item) => item !== ingredient) : [...current, ingredient])}
                 >
                   <span className="check-circle">{isChecked && <Check size={13} />}</span>
-                  <span>{ingredient}</span>
+                  <span>{label}</span>
                   {isAvailable ? <span className="available-label">Var ✓</span> : <span className="missing-label">Eksik</span>}
                 </button>
               )
@@ -300,7 +301,7 @@ function RecipeDetail({ recipe, pantry, favorites, checkedIngredients, setChecke
             <div className="missing-box">
               <h3><Sparkles size={15} /> Eksikler için minik bir fikir</h3>
               {recipe.missing.slice(0, 2).map((ingredient) => (
-                <p key={ingredient}><b>{ingredient}:</b> {substitutions[ingredient] || 'Damak tadına uygun başka bir malzemeyle değiştirebilirsin.'}</p>
+                <p key={ingredient}><b>{recipe.ingredientAmounts[ingredient]}:</b> {substitutions[ingredient] || 'Damak tadına uygun başka bir malzemeyle değiştirebilirsin.'}</p>
               ))}
               <button className="shopping-button" onClick={onAddMissing}><Plus size={16} /> Eksik malzemeleri listeme ekle</button>
             </div>
@@ -317,13 +318,13 @@ function RecipeDetail({ recipe, pantry, favorites, checkedIngredients, setChecke
               <li key={step}><span className="step-number">{String(index + 1).padStart(2, '0')}</span><p>{step}</p></li>
             ))}
           </ol>
-          <div className="cook-tip"><span>💡</span><p>Minik bir şef dokunuşuyla, damak tadına göre baharat ekleyebilirsin.</p></div>
+          <div className="cook-tip"><span>💡</span><p><strong>Püf Noktası</strong>{recipe.tip}</p></div>
         </section>
       </div>
       <div className="detail-actions">
         <a
           className="whatsapp-share"
-          href={`https://wa.me/?text=${encodeURIComponent(`🍽️ ${recipe.name}\n\nMalzemeler: ${recipe.ingredients.join(', ')}\n\nTarife göz at: ${window.location.origin}`)}`}
+          href={`https://wa.me/?text=${encodeURIComponent(`🍽️ ${recipe.name}\n\nMalzemeler: ${recipe.ingredients.map((ingredient) => recipe.ingredientAmounts[ingredient]).join(', ')}\n\nTarife göz at: ${window.location.origin}`)}`}
           target="_blank"
           rel="noreferrer"
         >
