@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.dolapsefi_beryl.twa",
+        "sha256_cert_fingerprints": ["D7:7D:8D:F8:8D:C3:F1:C0:E4:99:0B:B5:2E:B9:4E:4F:53:A5:71:1C:FB:74:D0:0A:3A:4F:D3:69:E7:4E:A3:9A"]
+      }
+    }]
