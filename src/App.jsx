@@ -5,7 +5,7 @@ import {
   ListChecks, LoaderCircle, Megaphone, Moon, Plus, Search, Share2,
   ShoppingBasket, Sparkles, Sun, Trash2, X,
 } from 'lucide-react'
-import { pantryGroups, recipes, substitutions } from './recipes.js'
+import { pantryGroups, recipeCategories, recipes, substitutions } from './recipes.js'
 
 const readStored = (key) => JSON.parse(localStorage.getItem(key) || '[]')
 const defaultPantry = ['Yumurta', 'Domates', 'Soğan', 'Sıvı yağ', 'Makarna', 'Patates', 'Yoğurt']
@@ -70,6 +70,7 @@ function App() {
   const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem('dolapsefi-water-reminder') === 'true')
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('dolapsefi-dark') === 'true')
   const [activeTab, setActiveTab] = useState('Kilerim')
+  const [activeRecipeCategory, setActiveRecipeCategory] = useState('Tümü')
   const [search, setSearch] = useState('')
   const [selectedRecipe, setSelectedRecipe] = useState(null)
   const [checkedIngredients, setCheckedIngredients] = useState([])
@@ -133,12 +134,21 @@ function App() {
     })
     .sort((a, b) => a.missing.length - b.missing.length || b.match - a.match || a.minutes - b.minutes), [pantry])
 
-  const visibleRecipes = useMemo(() => {
+  const searchableRecipes = useMemo(() => {
     const source = activeTab === 'Favoriler' ? matchedRecipes.filter((recipe) => favorites.includes(recipe.id)) : matchedRecipes
     const query = search.trim().toLocaleLowerCase('tr-TR')
     return query ? source.filter((recipe) => recipe.name.toLocaleLowerCase('tr-TR').includes(query)
       || recipe.ingredients.some((ingredient) => ingredient.toLocaleLowerCase('tr-TR').includes(query))) : source
   }, [activeTab, favorites, matchedRecipes, search])
+
+  const categoryCounts = useMemo(() => Object.fromEntries(recipeCategories.map((category) => [
+    category,
+    category === 'Tümü' ? searchableRecipes.length : searchableRecipes.filter((recipe) => recipe.category === category).length,
+  ])), [searchableRecipes])
+
+  const visibleRecipes = useMemo(() => activeTab === 'Kilerim' && activeRecipeCategory !== 'Tümü'
+    ? searchableRecipes.filter((recipe) => recipe.category === activeRecipeCategory)
+    : searchableRecipes, [activeRecipeCategory, activeTab, searchableRecipes])
 
   const togglePantry = (ingredient) => setPantry((current) => current.includes(ingredient)
     ? current.filter((item) => item !== ingredient)
@@ -366,11 +376,26 @@ function App() {
               <div className="section-heading recipes-heading">
                 <div>
                   <span className="section-kicker">{activeTab === 'Favoriler' ? 'SONRA İÇİN SAKLADIKLARIN' : 'TENCEREDE NE VAR?'}</span>
-                  <h2>{activeTab === 'Favoriler' ? 'Favorilerim' : 'Sana uygun tarifler'} <span className="heading-count">{visibleRecipes.length}</span></h2>
+                  <h2>{activeTab === 'Favoriler' ? 'Favorilerim' : 'Uygun Tarifler'} <span className="heading-count">{visibleRecipes.length}</span></h2>
                   <p className="section-subtitle">{activeTab === 'Favoriler' ? 'En sevdiğin tarifler bir arada.' : 'Elindekilerle yapabileceğin tarifler, tam sana göre.'}</p>
                 </div>
                 <div className="sort-note"><Sparkles size={14} /> Eşleşmeye göre sıralı</div>
               </div>
+              {activeTab === 'Kilerim' && (
+                <div className="recipe-category-filters" role="group" aria-label="Tarif kategorisine göre süz">
+                  {recipeCategories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      className={`recipe-category-pill ${activeRecipeCategory === category ? 'is-active' : ''}`}
+                      aria-pressed={activeRecipeCategory === category}
+                      onClick={() => setActiveRecipeCategory(category)}
+                    >
+                      {category}<span>({categoryCounts[category] || 0})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {visibleRecipes.length ? (
                 <div className="recipe-grid">
                   {visibleRecipes.map((recipe, index) => (

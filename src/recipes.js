@@ -2,12 +2,12 @@ export const pantryGroups = [
   {
     name: 'Sebzeler',
     emoji: '🥬',
-    items: [['Domates', '🍅'], ['Soğan', '🧅'], ['Patates', '🥔'], ['Biber', '🫑'], ['Patlıcan', '🍆'], ['Havuç', '🥕'], ['Sarımsak', '🧄'], ['Kabak', '🥒'], ['Ispanak', '🌿'], ['Mantar', '🍄'], ['Marul', '🥬'], ['Salatalık', '🥒'], ['Karnabahar', '🥦'], ['Taze fasulye', '🫛'], ['Balkabağı', '🎃'], ['Pırasa', '🥬'], ['Elma', '🍎'], ['Ayva', '🍐']],
+    items: [['Domates', '🍅'], ['Soğan', '🧅'], ['Patates', '🥔'], ['Biber', '🫑'], ['Patlıcan', '🍆'], ['Havuç', '🥕'], ['Sarımsak', '🧄'], ['Kabak', '🥒'], ['Ispanak', '🌿'], ['Mantar', '🍄'], ['Marul', '🥬'], ['Salatalık', '🥒'], ['Karnabahar', '🥦'], ['Lahana', '🥬'], ['Taze fasulye', '🫛'], ['Balkabağı', '🎃'], ['Pırasa', '🥬'], ['Elma', '🍎'], ['Ayva', '🍐']],
   },
   {
     name: 'Bakliyat & Tahıllar',
     emoji: '🌾',
-    items: [['Kırmızı mercimek', '🫘'], ['Yeşil mercimek', '🫘'], ['Nohut', '🫘'], ['Kuru fasulye', '🫘'], ['Pirinç', '🍚'], ['Bulgur', '🌾'], ['Makarna', '🍝'], ['Un', '🌾'], ['Erişte', '🍜'], ['Arpa şehriye', '🍜'], ['Tel şehriye', '🍜'], ['İrmik', '🌾'], ['Ekmek', '🍞'], ['Galeta unu', '🌾'], ['Yulaf', '🥣'], ['Mantı', '🥟'], ['Buğday', '🌾'], ['Lazanya yaprağı', '🍝'], ['Tarhana', '🥣']],
+    items: [['Kırmızı mercimek', '🫘'], ['Yeşil mercimek', '🫘'], ['Nohut', '🫘'], ['Kuru fasulye', '🫘'], ['Pirinç', '🍚'], ['Bulgur', '🌾'], ['Bezelye', '🫛'], ['Makarna', '🍝'], ['Un', '🌾'], ['Erişte', '🍜'], ['Arpa şehriye', '🍜'], ['Tel şehriye', '🍜'], ['İrmik', '🌾'], ['Ekmek', '🍞'], ['Galeta unu', '🌾'], ['Yulaf', '🥣'], ['Mantı', '🥟'], ['Buğday', '🌾'], ['Lazanya yaprağı', '🍝'], ['Tarhana', '🥣']],
   },
   {
     name: 'Süt & Kahvaltılık',
@@ -34,6 +34,9 @@ export const pantryGroups = [
 const ingredientAmounts = {
   'Ayva': '2 adet orta boy ayva (yaklaşık 500 gr)',
   'Balkabağı': '750 gr ayıklanmış balkabağı',
+  'Badem': '8-10 adet bütün badem (üzeri için)',
+  'Bezelye': '1 su bardağı (150 gr) taze veya dondurulmuş bezelye',
+  'Arpa şehriye': '1/2 su bardağı (75 gr) arpa şehriye',
   'Beyaz peynir': '100 gr beyaz peynir',
   'Biber': '2 adet orta boy yeşil biber',
   'Biber salçası': '1 yemek kaşığı biber salçası',
@@ -101,6 +104,7 @@ const ingredientAmounts = {
   'Yumurta': '3 adet orta boy yumurta',
   'Zeytinyağı': '3 yemek kaşığı zeytinyağı',
   'İrmik': '1 su bardağı (180 gr) irmik',
+  'Lahana': '1/2 orta boy beyaz lahana (yaklaşık 600 gr)',
   'Şeker': '1/2 su bardağı (100 gr) toz şeker',
 }
 
@@ -173,143 +177,181 @@ const ingredientTips = {
 }
 
 const makeDetailedSteps = (name, ingredients, steps) => {
-  const isCold = /cacık|kısır|salata|tarator|mezesi|dürüm/.test(name.toLocaleLowerCase('tr-TR'))
-  const isDessert = /sütlaç|helva|revani|pasta|kurabiye|tatlı|kazandibi|güllaç|muhallebi|kadayıf/.test(name.toLocaleLowerCase('tr-TR'))
-  const isRice = /pilav/.test(name.toLocaleLowerCase('tr-TR'))
+  const title = name.toLocaleLowerCase('tr-TR')
+  const isCold = /cacık|kısır|salata|tarator|mezesi|dürüm/.test(title)
+  const isDessert = /sütlaç|helva|revani|pasta|kurabiye|tatlı|kazandibi|güllaç|muhallebi|kadayıf|şekerpare/.test(title)
+  const isSoup = /çorba/.test(title)
+  const isRice = /pilav/.test(title)
+  const hasVegetables = ingredients.some((item) => ['Domates', 'Soğan', 'Biber', 'Patates', 'Kabak', 'Patlıcan', 'Havuç', 'Ispanak', 'Mantar', 'Karnabahar', 'Taze fasulye', 'Balkabağı', 'Bezelye'].includes(item))
   const prepNotes = []
-  if (ingredients.some((item) => ['Domates', 'Soğan', 'Biber', 'Patates', 'Kabak', 'Patlıcan', 'Havuç', 'Ispanak', 'Mantar', 'Karnabahar', 'Taze fasulye', 'Pırasa', 'Balkabağı'].includes(item))) {
-    prepNotes.push('sebzeleri yıkayıp tarifte istenen boyutta doğrayın')
-  }
-  const rinseableIngredients = ingredients.filter((item) => ['Pirinç', 'Kırmızı mercimek', 'Yeşil mercimek'].includes(item))
+  if (hasVegetables) prepNotes.push('sebzeleri yıkayıp tarifte istenen boyutta doğrayın')
+  const rinseableIngredients = ingredients.filter((item) => ['Pirinç', 'Kırmızı mercimek', 'Yeşil mercimek', 'Bulgur'].includes(item))
   if (rinseableIngredients.length) {
-    const rinseableLabels = rinseableIngredients.map((item) => ({
-      Pirinç: 'pirinci',
-      'Kırmızı mercimek': 'kırmızı mercimeği',
-      'Yeşil mercimek': 'yeşil mercimeği',
-    })[item])
-    prepNotes.push(`${rinseableLabels.join(' ve ')} berrak su çıkana kadar yıkayıp süzün`)
+    prepNotes.push(`${rinseableIngredients.map((item) => item.toLocaleLowerCase('tr-TR')).join(' ve ')} berrak su çıkana kadar yıkayıp süzün`)
   }
-  if (ingredients.some((item) => ['Tavuk', 'Dana kuşbaşı'].includes(item))) {
-    prepNotes.push('eti eşit büyüklükte kesin ve kâğıt havluyla kurulayın')
+  if (ingredients.some((item) => ['Tavuk', 'Dana kuşbaşı', 'Kıyma'].includes(item))) {
+    prepNotes.push('eti kullanmadan önce kâğıt havluyla kurulayın')
   }
-  const prep = `Malzemeleri ölçüp tezgâha hazırlayın${prepNotes.length ? `; ${prepNotes.join('; ')}` : ''}. Kullanacağınız kapları ve servis ekipmanını önceden çıkarın; ölçüleri hazır tutmak her adımı daha rahat takip etmenizi sağlar.`
+  const prep = `Malzemeleri tarifteki ölçülerle hazırlayın${prepNotes.length ? `; ${prepNotes.join('; ')}` : ''}. ${isCold ? 'Servis kâsesini ve soğutma kabını önceden hazırlayın.' : isDessert ? 'Karıştırma kabını ve servis tepsisini tezgâha çıkarın.' : 'Tencere veya tavayı hazırlayıp pişirme sırasını önceden belirleyin.'}`
+
   const expanded = steps.map((step) => {
     const text = step.toLocaleLowerCase('tr-TR')
-    if (/pirin[cç]/.test(text) && /yıka|beklet/.test(text)) {
-      return `${step} Nişastası azalana kadar 2-3 kez durulayın; pilav yapıyorsanız ılık suda 15 dakika bekletip iyice süzün.`
+    if (/şerbet/.test(text)) {
+      return `${step} Şerbeti kepçeyle azar azar gezdirin; tatlının çekmesi için dilimlemeden önce en az 1 saat oda sıcaklığında dinlendirin.`
     }
     if (/fırın|fırında|fırına|fırınla/.test(text)) {
-      const duration = /sütlaç/.test(name.toLocaleLowerCase('tr-TR'))
-        ? 'Üstleri renk alana kadar 10-15 dakika takip edin.'
-        : 'Önceden ısıtılmış 180°C fırında 20-30 dakika pişirin; son 5 dakikada üzerinin rengini kontrol edin.'
-      return `${step} Fırını önceden ısıtıp kabı orta rafa yerleştirin. ${duration}`
+      const hasTemperature = /\d{3}\s*°c/.test(text)
+      const hasDuration = /\d+\s*(?:-|–| ila )\s*\d+\s*(?:dakika|dk)|\d+\s*(?:dakika|dk)/.test(text)
+      if (hasTemperature && hasDuration) {
+        return `${step} Fırını bu sıcaklığa önceden getirin ve tepsiyi orta rafa koyun; son dakikalarda rengini kontrol edin.`
+      }
+      if (hasTemperature) {
+        const bakeTime = /şekerpare/.test(title) ? '20-25 dakika' : '25-30 dakika'
+        return `${step} Fırını önceden bu sıcaklığa getirin; ${bakeTime} sonra rengini ve pişmesini kontrol edin.`
+      }
+      const ovenTip = /sütlaç/.test(title)
+        ? 'Önceden ısıtılmış 220°C fırında üstü kızarana kadar 8-12 dakika izleyin.'
+        : /tavuk|baget/.test(title)
+          ? 'Önceden ısıtılmış 200°C fırında 40-45 dakika pişirin; tavuğun içi tamamen pişmiş olmalı.'
+          : /güveç|musakka|karnıyarık|oturtma|izmir köfte/.test(title)
+            ? 'Önceden ısıtılmış 180°C fırında 35-45 dakika, sebzeler yumuşayıp sos kaynayana kadar pişirin.'
+            : /şekerpare/.test(title)
+              ? 'Önceden ısıtılmış 180°C fırında 20-25 dakika, altları hafifçe kızarana kadar pişirin.'
+              : 'Önceden ısıtılmış 180°C fırında 25-30 dakika pişirin; üzeri altın rengi alınca kontrol edin.'
+      return `${step} ${ovenTip}`
     }
-    if (/kızart|kızgın yağ/.test(text)) {
-      return `${step} Yağı orta ateşte ısıtın; içine küçük bir parça bıraktığınızda çevresinde kabarcıklar oluşunca hazırdır. Tavayı doldurmadan partiler hâlinde, her yüzünü 2-3 dakika kızartın ve kâğıt havlu üzerinde süzdürün.`
+    if (/közle/.test(text)) {
+      return `${step} Patlıcanları maşa ile çevirerek ocak alevinde veya kızgın döküm tavada her yanı yumuşayana kadar közleyin; sıcakken kapalı kapta 5 dakika bekletmek kabuğunu kolay soydurur.`
+    }
+    if (/kızart/.test(text)) {
+      return `${step} Yağı orta ateşte ısıtın; börek veya mücverleri tavaya sıkıştırmadan partiler hâlinde, her yüzü altın rengi olana kadar kızartıp kâğıt havlu üzerinde süzdürün.`
+    }
+    if (/gözleme|krep/.test(title) && /tavada|pişir/.test(text)) {
+      return `${step} Yağsız veya çok hafif yağlanmış tavayı orta ateşte ısıtın; her yüzünü yaklaşık 1-2 dakika, kahverengi benekler oluşana kadar pişirin.`
+    }
+    if (/yufka/.test(text) && /harç|katla|kapat/.test(text)) {
+      return `${step} İç harcı yufkanın ortasına ve kenarlardan taşmayacak şekilde yayın; kat yerlerini hafifçe bastırarak kapatın.`
+    }
+    if (/makarna|erişte|şehriye|mantı/.test(text) && /haşla|kaynat/.test(text)) {
+      return `${step} Kaynar tuzlu suyu canlı kaynamada tutun; paket süresinin 1 dakika öncesinde tadıp diri kalınca süzün, sos için yarım su bardağı haşlama suyu ayırın.`
+    }
+    if (/tavuk|tavuğ/.test(text) && /haşla|kaynat/.test(text)) {
+      const duration = /but/.test(text) ? '25-30 dakika' : '18-22 dakika'
+      return `${step} Kaynamaya başlayınca köpüğü alın ve kısık ateşte ${duration} pişirin; en kalın parçayı kesince içi tamamen beyaz olmalı.`
+    }
+    if (isSoup && /şehriye|erişte/.test(text) && /pişir|yumuşa/.test(text)) {
+      return `${step} Çorba hafifçe kaynarken orta-kısık ateşte 8-10 dakika pişirin; şehriye yumuşayınca ocaktan alın.`
     }
     if (/haşla|kaynat/.test(text)) {
-      const duration = /tavuk/.test(text)
-        ? 'Tavuk tamamen pişene kadar kısık ateşte 18-22 dakika haşlayın; en kalın parçayı kesince içi beyaz olmalı.'
-        : ingredients.includes('Kırmızı mercimek')
-          ? 'Kısık ateşte 10-12 dakika pişirin; mercimekler yumuşayıp suyunu çekmeye yaklaşınca ocaktan alın, süzmeyin.'
-        : /pirinç/.test(text) && /pişir|haşla/.test(text)
-          ? 'Kaynadıktan sonra ateşi kısın ve kapağı kapalı 12-15 dakika pişirin; suyunu çekince ocaktan alın.'
-          : ingredients.some((item) => ['Nohut', 'Kuru fasulye', 'Buğday'].includes(item))
-        ? 'Önceden ıslatılmış bakliyatı kaynadıktan sonra kısık ateşte 35-50 dakika, yumuşayana kadar pişirin; süre bakliyatın cinsine ve bekleme süresine göre değişebilir.'
-        : ingredients.some((item) => ['Makarna', 'Erişte', 'Mantı', 'Tel şehriye'].includes(item))
-          ? 'Kaynadıktan sonra orta ateşte 8-10 dakika tutun; son dakikalarda tadına bakıp diri kalınca süzün.'
-          : 'Kaynadıktan sonra ateşi kısın ve 10-15 dakika pişirin; sebzeler çatal batacak kadar yumuşayınca süzün.'
-      return `${step} ${duration}`
+      const duration = /mercimek/.test(text)
+        ? '10-12 dakika'
+        : /nohut|fasulye|buğday/.test(text)
+          ? '35-50 dakika; süre önceden ıslatmaya göre değişir'
+          : /pirin[cç]/.test(text) && isRice
+            ? '12-15 dakika'
+            : /patates/.test(text)
+              ? '15-20 dakika'
+              : '8-10 dakika'
+      const finish = /pirin[cç]/.test(text) && isRice
+        ? 'suyunu çekince ocaktan alın'
+        : /patates/.test(text)
+          ? 'bıçağın ucu rahatça girince süzün'
+          : /makarna|erişte|şehriye|mantı/.test(text)
+            ? 'diri kalınca süzün'
+            : 'malzeme yumuşayınca kontrol edin'
+      return `${step} Kaynadıktan sonra ateşi kısın; ${duration} pişirip ${finish}.`
     }
-    if (/şekil ver/.test(text) && /mercimek köftesi/.test(name.toLocaleLowerCase('tr-TR'))) {
-      return `${step} Harç el yakmayacak sıcaklığa gelince avuç içinde sıkıp oval şekil verin; şekil verirken elinizi hafifçe ıslatın.`
+    if (/şekil ver/.test(text) && /mercimek köftesi/.test(title)) {
+      return `${step} Harç el yakmayacak sıcaklığa gelince avuç içinde sıkıp oval şekil verin; elinizi hafifçe ıslatmak yapışmayı önler.`
+    }
+    if (/mühürle/.test(text)) {
+      return `${step} Tencereyi iyice kızdırın ve eti tek kat hâlinde, gerekirse partilerle 2-3 dakika mühürleyin; suyunu salmadan renk alsın.`
     }
     if (/kavur|sotele/.test(text)) {
-      const sauteTip = /pirin[cç]/.test(text)
-        ? 'Orta ateşte 2-3 dakika kavurun; taneler yağla kaplanıp hafifçe şeffaflaşınca sıcak suyu ekleyin.'
-        : /tavuk|kıyma|et/.test(text)
-        ? 'Orta-yüksek ateşte 6-8 dakika kavurun; kıymanın pembeliği kalmayana veya etin dışı renk alana kadar karıştırın.'
-        : /soğan/.test(text)
-          ? 'Orta ateşte 4-5 dakika, soğan şeffaflaşıp yumuşayana kadar kavurun.'
-          : /salça/.test(text)
-            ? 'Orta ateşte 1-2 dakika karıştırarak kavurun; salçanın çiğ kokusu çıkınca sıvıyı ekleyin.'
-            : 'Orta ateşte 4-5 dakika, malzemeler hafifçe yumuşayana kadar ara sıra karıştırın.'
+      const sauteTip = /pirin[cç]|şehriye/.test(text)
+        ? 'Orta ateşte 2-3 dakika kavurun; taneler yağla kaplanıp hafifçe renk alınca sıcak suyu ekleyin.'
+        : /kıyma|tavuk|kuşbaşı/.test(text)
+          ? 'Orta-yüksek ateşte 6-8 dakika kavurun; kıyma tamamen renk değiştirene veya etin dışı mühürlenene kadar karıştırın.'
+          : /soğan/.test(text)
+            ? 'Orta ateşte 4-5 dakika, soğan şeffaflaşıp yumuşayana kadar kavurun.'
+            : /salça/.test(text)
+              ? 'Orta ateşte 1-2 dakika kavurun; salçanın çiğ kokusu çıkınca sıvıyı ekleyin.'
+              : 'Orta ateşte 3-4 dakika, malzeme hafifçe yumuşayana kadar ara sıra karıştırın.'
       return `${step} ${sauteTip}`
     }
-    if (/çorba/.test(name.toLocaleLowerCase('tr-TR')) && /terbiye|yoğurt.*(çırp|karıştır|ekle|dök)|sıcak sudan ekle/.test(text)) {
-      return `${step} Yoğurda sıcak tencereden 2-3 kaşık sıvı ekleyip önce ılıştırın; ardından tencereye ince akıtırken sürekli çırpın, böylece kesilmez.`
-    }
     if (/blender/.test(text)) {
-      return `${step} El blenderını sıvının içinde tutup kısa aralıklarla çalıştırın; sıçramayı önlemek için tencereyi ocaktan alın ve yüzeye kadar doldurmayın.`
+      return `${step} Sıçramayı önlemek için tencereyi ocaktan alın; blender başlığını karışımın içinde tutup kısa aralıklarla çalıştırın.`
     }
-    if (/tarhana/.test(name.toLocaleLowerCase('tr-TR')) && /soğuk suyla aç/.test(text)) {
-      return `${step} Soğuk suyu azar azar ekleyip tel çırpıcıyla pürüzsüz olana kadar açın; bu yöntem tarhananın topaklanmasını önler.`
+    if (/suyunu sal/.test(text)) {
+      return `${step} Orta ateşte kapağı açık 5-7 dakika pişirin; domatesin fazla suyu buharlaşınca sonraki aşamaya geçin.`
     }
-    if (/cacık/.test(name.toLocaleLowerCase('tr-TR')) && /yoğurt|yoğurd/.test(text)) {
-      return `${step} Yoğurdu soğuk suyla azar azar açın; salatalık suyunu bırakacağı için kıvamı servis etmeden önce yeniden kontrol edin.`
+    if (/tarhana/.test(title) && /soğuk suyla aç/.test(text)) {
+      return `${step} Soğuk suyu azar azar ekleyip tel çırpıcıyla pürüzsüz olana kadar açın; topak kalmaması için tencereye eklerken karıştırın.`
     }
-    if (/dinlen|şişmeye/.test(text) && /kısır/.test(name.toLocaleLowerCase('tr-TR'))) {
-      return `${step} Üzerini kapatıp 10-15 dakika bekletin; bulgur yumuşayınca çatalla havalandırın, diri kaldıysa 1-2 kaşık sıcak su ekleyin.`
+    if (/cacık/.test(title) && /yoğurt|yoğurd/.test(text)) {
+      return `${step} Soğuk suyu azar azar ekleyip çırpın; salatalık suyunu bırakacağı için kıvamı servis öncesi yeniden kontrol edin.`
     }
-    if (/şişmeye/.test(text) && /mercimek köftesi/.test(name.toLocaleLowerCase('tr-TR'))) {
+    if (/dinlen|şişmeye/.test(text) && /kısır/.test(title)) {
+      return `${step} Üzerini kapatıp 10-15 dakika bekletin; bulgur yumuşayınca çatalla havalandırın.`
+    }
+    if (/şişmeye/.test(text) && /mercimek köftesi/.test(title)) {
       return `${step} Tencerenin kapağını kapatıp 15-20 dakika bekletin; bulgur şişince harcı el yakmayacak sıcaklığa gelene kadar soğutun.`
     }
-    if (/doğra|rendele|dilimle|soy|ayıkl|temizle/.test(text)) {
-      return `${step} Parçaları mümkün olduğunca eşit boyda kesin; böylece sonraki aşamada aynı sürede hazırlanırlar.`
+    if (/soğuk servis/.test(text) || (isCold && /karıştır|harman|yoğur/.test(text))) {
+      return `${step} Malzemeleri ezmeden karıştırın; servis öncesi buzdolabında 15 dakika dinlendirip soğuk sunun.`
     }
     if (/buzdolab|soğut|sertleş/.test(text)) {
-      const chillTime = /mozaik pasta/.test(name.toLocaleLowerCase('tr-TR')) ? 'en az 2 saat' : 'en az 1 saat'
-      return `${step} Kabı kapatıp buzdolabında ${chillTime} bekletin; servis öncesi kıvamını kontrol edin.`
-    }
-    if (/soğuk servis/.test(text)) {
-      return `${step} Servisten önce 10-15 dakika buzdolabında dinlendirip soğuk sunun.`
+      const chillTime = /mozaik pasta/.test(title) ? 'en az 2 saat' : 'en az 1 saat'
+      return `${step} Kabı kapatıp buzdolabında ${chillTime} bekletin; servis etmeden önce kıvamını kontrol edin.`
     }
     if (/yumurta/.test(text) && /piş|kır|dök/.test(text)) {
-      return `${step} Kısık ateşte 3-5 dakika pişirin; yumurtanın beyazı toparlanınca ocaktan alın, kurumaması için daha fazla bekletmeyin.`
+      return `${step} Kısık ateşte 3-5 dakika pişirin; yumurta beyazı toparlanınca ocaktan alıp kurumadan servis edin.`
     }
     if (isRice && /suyunu çek|demlen|pilav/.test(text)) {
       return `${step} Kaynayınca ateşi en kısığa alın; kapağı açmadan 12-15 dakika pişirin, ardından ocak kapalıyken 10 dakika demlendirin.`
     }
-    if (isDessert && /şerbet/.test(text)) {
-      return `${step} Şerbeti kepçeyle azar azar gezdirin; her eklemeden sonra çekmesini bekleyin ve tatlıyı dilimlemeden önce en az 1 saat dinlendirin.`
-    }
-    if (/çorba/.test(name.toLocaleLowerCase('tr-TR')) && /kıvam al|yumuşayana kadar pişir|karıştırarak pişir/.test(text)) {
-      return `${step} Kaynadıktan sonra kısık ateşte 12-15 dakika pişirin; dibi tutmaması için sık sık karıştırıp kıvamı koyulaşırsa sıcak su ekleyin.`
-    }
     if (isDessert && /hamur|kabartma tozu|un.*(ekle|karıştır)/.test(text)) {
-      return `${step} Hamuru yalnızca malzemeler birleşene kadar karıştırın; fazla çırpmak pişince sertleşmesine neden olabilir.`
+      return `${step} Hamuru yalnızca malzemeler birleşene kadar yoğurun; fazla yoğurmak hamur işini sertleştirebilir.`
     }
-    if (/tencereye al|üzerini geçecek kadar su|sıcak su.*ekle/.test(text) && /çorba/.test(name.toLocaleLowerCase('tr-TR'))) {
-      return `${step} Önce orta-yüksek ateşte kaynama noktasına getirin; ardından kısık ateşte 15-20 dakika, malzemeler yumuşayana kadar pişirin.`
+    if (/doğray|doğra[,.; ]|rendeley|dilimle|soy|ayıkl|temizle/.test(text)) {
+      return `${step} Parçaları benzer büyüklükte kesin; bu, pişme sürelerinin eşit olmasına yardımcı olur.`
     }
-    if (/çırp|karıştır|harman|yoğur|sar|doldur|serp|katla/.test(text)) {
-      return `${step} Malzemeler eşit dağılınca durun; fazla karıştırmak harcın dokusunu bozabilir veya gereğinden fazla sulandırabilir.`
+    if (/karıştır|harman|yoğur|sar|doldur|katla/.test(text)) {
+      return `${step} Malzemeler eşit dağılınca durun; harcı fazla ezmemek dokusunu korur.`
     }
-    if (/suyunu sal/.test(text)) {
-      return `${step} Orta ateşte kapağı açık 6-8 dakika pişirin; fazla sıvı buharlaşınca sonraki malzemeyi ekleyin.`
+    if (/çorba/.test(title) && /kıvam al|yumuşayana kadar pişir|karıştırarak pişir/.test(text)) {
+      return `${step} Kaynadıktan sonra kısık ateşte 12-15 dakika pişirin; dibi tutmaması için ara sıra karıştırın.`
     }
-    if (/yumuş|kıvam al|pişir/.test(text) && /çorba/.test(name.toLocaleLowerCase('tr-TR'))) {
-      return `${step} Kaynadıktan sonra kısık ateşte 12-15 dakika pişirin; ara sıra karıştırın ve gerekirse azar azar sıcak su ekleyin.`
+    if (isSoup && /sıcak su|tencereye al/.test(text)) {
+      return `${step} Önce orta-yüksek ateşte kaynama noktasına getirin; ardından kısık ateşte malzemeler yumuşayana kadar pişirin.`
     }
-    if (/karıştır|harmanla|yoğur/.test(text)) {
-      return `${step} Malzemeler eşit dağılınca durun; fazla karıştırmak sebzeleri ezer ve harcı gereğinden fazla sulandırır.`
+    if (/pişir|yumuş|suyunu çek|kıvam/.test(text)) {
+      const cookTip = isSoup
+        ? 'Kaynadıktan sonra kısık ateşte 10-15 dakika pişirin; dibi tutmaması için ara sıra karıştırın.'
+        : /et|kebap|yemek/.test(title)
+          ? 'Kapağı kapalı kısık ateşte 15-20 dakika pişirin; et ve sebzeler yumuşayınca kontrol edin.'
+          : 'Orta-kısık ateşte 5-8 dakika pişirin; kıvamını ara sıra kontrol edin ve gerekirse karıştırın.'
+      return `${step} ${cookTip}`
     }
-    if (/piş|yumuş|kıvam|suyunu çek/.test(text)) {
-      return `${step} Kısık-orta ateşte pişirin; 5-8 dakika sonra kıvamını kontrol edip gerekiyorsa azar azar sıcak su ekleyin.`
+    if (isCold) {
+      return `${step} Tadı kontrol edip tuz ve limonu ayarlayın; malzemelerin diri kalması için nazikçe karıştırın.`
     }
-    return `${step} Malzemeleri nazikçe işleyin ve kıvamı kontrol edin; bir sonraki aşamaya geçmeden önce karışımın eşit dağılmasını sağlayın.`
+    return `${step} Malzemelerin eşit dağıldığını kontrol edin ve bir sonraki aşamaya geçmeden önce tadına bakın.`
   })
-  const finish = /cacık/.test(name.toLocaleLowerCase('tr-TR'))
-    ? 'Tuzunu ve sarımsağını damak tadınıza göre ayarlayın; servis öncesi buzdolabında 10-15 dakika dinlendirip soğuk sunun.'
-    : isCold
-    ? 'Tadına bakıp tuzunu, limonunu ve baharatını ayarlayın; servis öncesi buzdolabında 15-20 dakika dinlendirip soğuk sunun.'
+
+  const finish = isCold
+    ? 'Tuzunu, limonunu ve baharatını damak tadınıza göre ayarlayın; servise kadar buzdolabında soğuk tutun.'
     : isRice
-      ? 'Tuzunu ve suyunu kontrol edin; suyunu çekince ocağı kapatıp kapağın altına temiz bir bez koyarak 10 dakika demlendirin, sonra nazikçe havalandırın.'
+      ? 'Ocağı kapatıp kapağın altına temiz bir bez koyarak 10 dakika demlendirin; sonra pilavı çatalla nazikçe havalandırın.'
       : isDessert
-        ? /mozaik pasta|güllaç/.test(name.toLocaleLowerCase('tr-TR'))
-          ? 'Tatlıyı buzdolabında en az 2 saat dinlendirin; kıvamı oturunca dilimleyip soğuk servis edin.'
-          : 'Kıvamını ve pişmesini kontrol edin; şerbetli tatlıysa çekmesi için en az 1 saat, diğer tatlılarsa tamamen soğuyana kadar dinlendirin.'
-        : 'Pişme kontrolü yapıp tuzunu ve baharatını damak tadınıza göre ayarlayın; ocaktan aldıktan sonra 5 dakika dinlendirip sıcak servis edin.'
+        ? /şerbet|şekerpare|revani|kadayıf/.test(title)
+          ? 'Şerbetini tamamen çektiğinden emin olun; tatlıyı oda sıcaklığında soğutup dilimleyin.'
+          : 'Tatlıyı servis etmeden önce tamamen soğutup kıvamının oturmasını bekleyin.'
+        : isSoup
+          ? 'Tuzunu ve kıvamını kontrol edin; çorbayı sıcak servis ederken limon veya kıyılmış yeşillik ekleyin.'
+          : /makarna|erişte/.test(title)
+            ? 'Makarnayı sosuyla bekletmeden servis edin; kıvam koyulaşırsa ayırdığınız haşlama suyundan azar azar ekleyin.'
+          : 'Pişme kontrolü yapıp tuzunu ve baharatını ayarlayın; servis etmeden önce birkaç dakika dinlendirin.'
   return [prep, ...expanded, finish]
 }
 
@@ -324,9 +366,37 @@ const estimateCalories = (name, ingredients) => {
   return 320
 }
 
-const r = (name, emoji, minutes, level, cost, ingredients, steps) => ({
+export const recipeCategories = [
+  'Tümü',
+  'Ana Yemekler',
+  'Çorbalar',
+  'Kahvaltılık & Hamur İşi',
+  'Pilav & Makarna',
+  'Tatlılar',
+]
+
+const breakfastAndDoughRecipes = new Set([
+  'Menemen', 'Mücver', 'Kısır', 'Cacık', 'Patates Salatası', 'Peynirli Omlet',
+  'Sigara Böreği', 'Havuç Tarator', 'Patatesli Yumurta', 'Kaşarlı Mantar',
+  'Sucuklu Yumurta', 'Sebzeli Omlet', 'Kabak Mücveri Yoğurtlu', 'Kaşarlı Tost',
+  'Yumurtalı Ekmek', 'Peynirli Krep', 'Pişi', 'Peynirli Gözleme', 'Lorlu Menemen',
+  'Peynirli Patates Mücveri', 'Yoğurtlu Kabak Mezesi', 'Kıymalı Yufka Böreği',
+  'Patatesli Gözleme',
+])
+
+const getRecipeCategory = (name) => {
+  const title = name.toLocaleLowerCase('tr-TR')
+  if (/çorba/.test(title)) return 'Çorbalar'
+  if (/sütlaç|helva|revani|pasta|kurabiye|tatlı|kazandibi|güllaç|muhallebi|kadayıf|şekerpare/.test(title)) return 'Tatlılar'
+  if (/makarna|pilav|erişte/.test(title)) return 'Pilav & Makarna'
+  if (breakfastAndDoughRecipes.has(name)) return 'Kahvaltılık & Hamur İşi'
+  return 'Ana Yemekler'
+}
+
+const r = (name, emoji, minutes, level, cost, ingredients, steps, amountOverrides = {}) => ({
   id: name.toLocaleLowerCase('tr-TR').replaceAll(' ', '-'),
   name,
+  category: getRecipeCategory(name),
   emoji,
   minutes,
   level,
@@ -334,7 +404,7 @@ const r = (name, emoji, minutes, level, cost, ingredients, steps) => ({
   ingredients,
   ingredientAmounts: Object.fromEntries(ingredients.map((ingredient) => [
     ingredient,
-    ingredientAmounts[ingredient] || `1 porsiyonluk ölçüde ${ingredient.toLocaleLowerCase('tr-TR')}`,
+    amountOverrides[ingredient] || ingredientAmounts[ingredient] || `1 porsiyonluk ölçüde ${ingredient.toLocaleLowerCase('tr-TR')}`,
   ])),
   steps: makeDetailedSteps(name, ingredients, steps),
   servings: '3-4 Kişilik',
@@ -391,14 +461,14 @@ export const recipes = [
   r('Pırasa Çorbası', '🥣', 30, 'Kolay', 'Ekonomik', ['Pırasa', 'Patates', 'Havuç', 'Tereyağı', 'Süt'], ['Pırasayı ince doğrayıp tereyağında hafifçe kavur.', 'Küp doğranmış patates ve havucu ekle, üzerini geçecek kadar su koy.', 'Sebzeler yumuşayınca blenderdan geçirip sütle servis et.']),
   r('Mantar Çorbası', '🍄', 30, 'Kolay', 'Orta', ['Mantar', 'Un', 'Süt', 'Tereyağı', 'Karabiber'], ['Dilimlenmiş mantarları tereyağında suyunu çekene kadar sotele.', 'Unu ekleyip kokusu çıkana kadar kavur, sütü ve sıcak suyu yavaşça ilave et.', 'Karıştırarak kıvam alana dek pişir, karabiber ekle.']),
   r('Yoğurtlu Buğday Çorbası', '🥣', 45, 'Kolay', 'Ekonomik', ['Buğday', 'Nohut', 'Yoğurt', 'Un', 'Nane'], ['Önceden ıslatılmış buğdayı ve haşlanmış nohudu yumuşayana kadar pişir.', 'Yoğurt ve unu çırpıp çorbanın sıcak suyuyla ılıştır.', 'Karışımı tencereye ekleyip kesilmemesi için karıştır; nane serp.']),
-  r('Körili Tavuklu Makarna', '🍝', 25, 'Kolay', 'Orta', ['Makarna', 'Tavuk', 'Krema', 'Sıvı yağ', 'Karabiber'], ['Makarnayı haşlayıp süz.', 'Küp doğranmış tavuğu yağda tamamen pişene kadar sotele.', 'Krema ve karabiberi ekleyip makarnayla karıştırarak servis et.']),
-  r('Ton Balıklı Makarna', '🍝', 20, 'Kolay', 'Orta', ['Makarna', 'Ton balığı', 'Limon', 'Zeytinyağı', 'Maydanoz'], ['Makarnayı haşlayıp süzerken bir kepçe suyunu ayır.', 'Zeytinyağında ton balığını ısıtıp makarnayı ve biraz haşlama suyunu ekle.', 'Limon suyu ve kıyılmış maydanozla harmanla.']),
+  r('Orman Kebabı', '🥘', 90, 'Orta', 'Orta', ['Dana kuşbaşı', 'Patates', 'Havuç', 'Bezelye', 'Soğan', 'Domates salçası', 'Sıvı yağ'], ['Eti kurulayarak kızgın tencerede partiler hâlinde mühürle.', 'Soğanı ve salçayı ekleyip kokusu çıkana kadar kavur; sıcak su koyup eti kısık ateşte yumuşat.', 'Küp doğranmış patates ve havucu ekle; son 10 dakikada bezelyeyi katıp sebzeler pişince servis et.']),
+  r('Fırında Tavuk Baget', '🍗', 65, 'Kolay', 'Orta', ['Tavuk', 'Patates', 'Yoğurt', 'Domates salçası', 'Sarımsak', 'Zeytinyağı', 'Kekik'], ['Bagetleri kâğıt havluyla kurula; patatesleri elma dilim doğra.', 'Yoğurt, salça, ezilmiş sarımsak, zeytinyağı ve kekiği karıştırıp bagetlere yedir; 20 dakika dinlendir.', 'Patateslerle tepsiye dizip önceden ısıtılmış fırında pişir; tavuk tamamen pişince sıcak servis et.'], { Tavuk: '8 adet tavuk baget (yaklaşık 1,2 kg)' }),
   r('Kaşarlı Tost', '🥪', 10, 'Kolay', 'Ekonomik', ['Ekmek', 'Kaşar peyniri', 'Tereyağı'], ['Ekmek dilimlerinin arasına kaşar peyniri yerleştir.', 'Dış yüzeylerine ince bir kat tereyağı sür.', 'Tost makinesinde peynir eriyip ekmek kızarana kadar pişir.']),
   r('Yumurtalı Ekmek', '🍳', 15, 'Kolay', 'Ekonomik', ['Ekmek', 'Yumurta', 'Sıvı yağ'], ['Yumurtaları geniş bir kasede çırp.', 'Ekmek dilimlerini yumurtaya önlü arkalı batır.', 'Az yağlı tavada iki yüzünü altın rengi olana dek kızart.']),
-  r('Yoğurtlu Nohut Dürüm', '🌯', 15, 'Kolay', 'Ekonomik', ['Nohut', 'Lavaş', 'Yoğurt', 'Sarımsak', 'Kimyon'], ['Haşlanmış nohudu kimyonla tavada ısıtıp hafifçe ez.', 'Yoğurdu ezilmiş sarımsakla karıştır.', 'Nohut ve yoğurdu lavaşa koyup dürüm yap.']),
+  r('Patatesli Gözleme', '🫓', 35, 'Kolay', 'Ekonomik', ['Yufka', 'Patates', 'Soğan', 'Tereyağı', 'Pul biber'], ['Patatesleri haşlayıp ezin; ince doğranmış soğanı tereyağında yumuşatıp patates ve pul biberle karıştır.', 'Harcı yufkaların yarısına paylaştırıp kapatın; kenarlarını bastırarak kapatın.', 'Yağsız tavada orta ateşte iki yüzünü beneklenene kadar pişirin; üzerine az tereyağı sürüp sıcak servis edin.']),
   r('Sebzeli Erişte', '🍜', 20, 'Kolay', 'Ekonomik', ['Erişte', 'Havuç', 'Biber', 'Soğan', 'Sıvı yağ'], ['Erişteyi kaynar suda yumuşayana kadar haşla.', 'Doğranmış sebzeleri yağda diri kalacak şekilde sotele.', 'Süzülen erişteyi sebzelerle harmanla.']),
   r('Peynirli Krep', '🥞', 25, 'Kolay', 'Ekonomik', ['Yumurta', 'Süt', 'Un', 'Beyaz peynir', 'Sıvı yağ'], ['Yumurta, süt ve unu pürüzsüz olana dek çırp.', 'Az yağlanmış tavaya ince bir kepçe karışım döküp iki yüzünü pişir.', 'Krepleri ufalanmış beyaz peynirle doldurup katla.']),
-  r('Pankek', '🥞', 20, 'Kolay', 'Ekonomik', ['Yumurta', 'Süt', 'Un', 'Şeker', 'Kabartma tozu'], ['Yumurta, süt ve şekeri çırp; unla kabartma tozunu ekleyip karıştır.', 'Hafif yağlanmış tavaya küçük kepçelerle dök.', 'Üzeri göz göz olunca çevirip diğer yüzünü pişir.']),
+  r('Sebzeli Güveç', '🥘', 60, 'Kolay', 'Ekonomik', ['Patlıcan', 'Kabak', 'Patates', 'Domates', 'Biber', 'Soğan', 'Sarımsak', 'Zeytinyağı'], ['Sebzeleri iri ve benzer büyüklükte doğrayıp güveç kabına kat kat yerleştir.', 'Zeytinyağını gezdir; ezilmiş sarımsak, tuz, karabiber ve yarım su bardağı sıcak su ekle.', 'Kapağı kapalı olarak 180°C fırında sebzeler yumuşayana kadar 45-55 dakika pişir.']),
   r('Pişi', '🍩', 40, 'Orta', 'Ekonomik', ['Un', 'Yoğurt', 'Kabartma tozu', 'Sıvı yağ'], ['Un, yoğurt ve kabartma tozunu yumuşak bir hamur olana kadar yoğur.', 'Hamuru kısa süre dinlendirip küçük parçalara ayır ve aç.', 'Kızgın yağda iki tarafını da kızartıp sıcak servis et.']),
   r('Peynirli Gözleme', '🫓', 25, 'Kolay', 'Ekonomik', ['Yufka', 'Beyaz peynir', 'Maydanoz', 'Tereyağı'], ['Peyniri ufalayıp ince kıyılmış maydanozla karıştır.', 'İç harcı yufkaya koyup kenarlarını kapatarak katla.', 'Yağsız tavada iki yüzünü pişir, üzerine tereyağı sür.']),
   r('Lorlu Menemen', '🍳', 18, 'Kolay', 'Ekonomik', ['Yumurta', 'Domates', 'Biber', 'Beyaz peynir', 'Sıvı yağ'], ['Biberi sıvı yağda yumuşayana kadar sotele.', 'Domatesi ekleyip suyunu biraz çektir.', 'Yumurtaları ve ufalanmış lor peynirini ekleyip pişir.']),
@@ -430,17 +500,20 @@ export const recipes = [
   r('Fırında Sebzeli Tavuk', '🍗', 60, 'Kolay', 'Orta', ['Tavuk', 'Patates', 'Havuç', 'Biber', 'Domates salçası', 'Sıvı yağ'], ['Tavuk ve sebzeleri iri parçalar halinde doğrayıp fırın kabına al.', 'Salçayı sıvı yağ ve suyla açıp malzemelerin üzerine dök.', 'Üzerini kapatıp fırında pişir; son bölümde kapağı açarak kızart.']),
   r('Pazı Sarması', '🍃', 65, 'Orta', 'Ekonomik', ['Pirinç', 'Soğan', 'Domates salçası', 'Maydanoz', 'Limon'], ['Pazı yapraklarını kısa süre sıcak suda yumuşatıp süz.', 'Pirinç, soğan, salça ve maydanozla iç harcı hazırla.', 'Yapraklara sarıp tencereye diz, az su ve limonla pişir.']),
   r('Fırında Sebzeli Makarna', '🍝', 45, 'Kolay', 'Ekonomik', ['Makarna', 'Kabak', 'Domates', 'Kaşar peyniri', 'Zeytinyağı'], ['Makarnayı haşlayıp süz, kabakları ince doğra.', 'Makarna ve kabakları domates ve zeytinyağıyla harmanla.', 'Kaşar serpip fırında üzeri kızarana dek pişir.']),
-  r('Lahana Sarması', '🥬', 75, 'Orta', 'Ekonomik', ['Pirinç', 'Kıyma', 'Soğan', 'Domates salçası', 'Limon'], ['Lahana yapraklarını ayırıp kaynar suda yumuşayana dek haşla.', 'Kıyma, pirinç, soğan ve salçayla iç harç hazırla.', 'Yaprakları sarıp tencereye diz; sıcak su ekleyip pişir.']),
+  r('Lahana Sarması', '🥬', 75, 'Orta', 'Ekonomik', ['Lahana', 'Pirinç', 'Kıyma', 'Soğan', 'Domates salçası', 'Limon'], ['Lahana yapraklarını ayırıp kaynar suda yumuşayana dek haşla.', 'Kıyma, pirinç, soğan ve salçayla iç harç hazırla.', 'Yaprakları sarıp tencereye diz; sıcak su ekleyip pişir.']),
   r('Kıymalı Yufka Böreği', '🥧', 50, 'Orta', 'Orta', ['Yufka', 'Kıyma', 'Soğan', 'Yoğurt', 'Yumurta'], ['Kıymayı soğanla kavurup iç harcı hazırla.', 'Yoğurt ve yumurtayı çırp; tepsiye serilen yufka katlarına sür.', 'Kıymalı harcı katlara yay, üstünü kapatıp üzeri kızarana dek fırınla.']),
   r('Ekmek Kadayıfı', '🍯', 55, 'Orta', 'Orta', ['Ekmek kadayıfı', 'Şeker', 'Kaymak'], ['Ekmek kadayıfını ambalajındaki şekilde ıslatıp yumuşat.', 'Şekeri suyla kaynatıp sıcak şerbeti kadayıfa yavaşça dök.', 'Şerbetini çekince dilimle, kaymakla servis et.']),
   r('Tavuklu Nohutlu Pilav', '🍗', 45, 'Kolay', 'Orta', ['Tavuk', 'Pirinç', 'Nohut', 'Tereyağı'], ['Tavuğu haşlayıp suyunu pilav için ayır ve eti didikle.', 'Pirinci tereyağında kavurup haşlanmış nohudu ve tavuk suyunu ekle.', 'Pilavı demlendirip tavuk etleriyle birlikte servis et.']),
   r('Fırında Patates', '🥔', 40, 'Kolay', 'Ekonomik', ['Patates', 'Zeytinyağı', 'Kekik', 'Pul biber'], ['Patatesleri elma dilim şeklinde doğrayıp yıka ve kurula.', 'Zeytinyağı, kekik ve pul biberle harmanla.', 'Yağlı kağıt serili tepside kızarana kadar fırınla.']),
   r('Havuçlu Pirinç Pilavı', '🍚', 30, 'Kolay', 'Ekonomik', ['Pirinç', 'Havuç', 'Tereyağı', 'Sıvı yağ'], ['Rendelenmiş havucu tereyağı ve sıvı yağda yumuşat.', 'Yıkanmış pirinci ekleyip birkaç dakika kavur.', 'Sıcak su ilave edip kapağı kapalı şekilde suyunu çekene kadar pişir.']),
-  r('Kolay Tahinli Pekmezli Krep', '🥞', 20, 'Kolay', 'Ekonomik', ['Yumurta', 'Süt', 'Un', 'Tahin', 'Pekmez'], ['Yumurta, süt ve unu pürüzsüz bir hamur olana kadar çırp.', 'İnce bir kepçe hamuru tavada önlü arkalı pişir.', 'Krepleri tahin ve pekmez gezdirerek servis et.']),
-  r('Tahinli Un Helvası', '🍯', 35, 'Orta', 'Ekonomik', ['Un', 'Tereyağı', 'Tahin', 'Şeker'], ['Şekeri sıcak suda çözüp şerbeti hazırla.', 'Unu tereyağında kısık ateşte rengi dönene dek karıştırarak kavur.', 'Şerbeti ve tahini dikkatlice ekle, karıştırıp dinlendir.']),
+  r('Ali Nazik', '🍆', 45, 'Orta', 'Orta', ['Patlıcan', 'Yoğurt', 'Sarımsak', 'Kıyma', 'Tereyağı', 'Domates salçası', 'Pul biber'], ['Patlıcanları közleyip kabuklarını sıcakken soyun ve ince kıyın.', 'Süzme yoğurdu ezilmiş sarımsakla karıştırıp ılıyan patlıcanla buluşturun.', 'Kıymayı tereyağında kavurup salça ve pul biber ekleyin; sarımsaklı patlıcanlı yoğurdun üzerine sıcak servis edin.']),
+  r('Şehriyeli Tavuk Suyu Çorbası', '🍲', 40, 'Kolay', 'Orta', ['Tavuk', 'Tel şehriye', 'Soğan', 'Havuç', 'Maydanoz', 'Limon'], ['Tavuğu soğanla birlikte soğuk suya alın; kaynayınca köpüğünü alın ve kısık ateşte tamamen pişene kadar haşlayın.', 'Tavuğu didikleyip süzülmüş suyuna tel şehriye ile rendelenmiş havucu ekleyin; şehriye yumuşayana kadar pişirin.', 'Didiklenmiş tavuğu katın; limon ve maydanozla tatlandırıp sıcak servis edin.'], { Tavuk: '400 gr kemiksiz tavuk göğsü veya 2 tavuk butu' }),
   r('Yoğurtlu Kabak Mezesi', '🥒', 20, 'Kolay', 'Ekonomik', ['Kabak', 'Yoğurt', 'Sarımsak', 'Zeytinyağı', 'Dereotu'], ['Kabakları rendeleyip zeytinyağında yumuşayana kadar sotele.', 'Tamamen soğuyunca ezilmiş sarımsak ve yoğurtla karıştır.', 'Dereotuyla süsleyip soğuk servis et.']),
   r('Fırında Karnabahar', '🥦', 40, 'Kolay', 'Ekonomik', ['Karnabahar', 'Yoğurt', 'Yumurta', 'Un', 'Kaşar peyniri'], ['Karnabahar çiçeklerini az diri kalacak şekilde haşlayıp süz.', 'Yoğurt, yumurta ve unu çırparak sosu hazırla.', 'Karnabaharın üzerine dök, kaşar serpip fırında kızart.']),
-  r('Cevizli İrmik Tatlısı', '🍰', 35, 'Kolay', 'Ekonomik', ['İrmik', 'Süt', 'Şeker', 'Ceviz', 'Tarçın'], ['Süt ve şekeri ısıtıp şeker eriyene kadar karıştır.', 'İrmiği kuru tavada kavurup sıcak sütü dikkatlice ekle.', 'Kıvam alınca ceviz ve tarçınla servis et.']),
+  r('Şekerpare', '🍪', 55, 'Orta', 'Ekonomik', ['Un', 'İrmik', 'Tereyağı', 'Yumurta', 'Şeker', 'Kabartma tozu', 'Limon', 'Badem'], ['Yumuşamış tereyağı, yumurta, irmik ve unu kabartma tozuyla birleştirip yumuşak hamur yoğurun.', 'Ceviz büyüklüğünde parçaları oval şekillendirip tepsiye dizin; ortalarına badem bastırın ve 180°C fırında altın rengi olana kadar pişirin.', 'Şeker ve limonla kaynatıp ılıttığınız şerbeti sıcak şekerparelere dökün; çekmesi için en az 1 saat dinlendirin.'], { Un: '2,5 su bardağı (300 gr) un', İrmik: '3 yemek kaşığı (30 gr) irmik', Tereyağı: '125 gr oda sıcaklığında tereyağı', Yumurta: '1 adet orta boy yumurta', Şeker: 'Şerbet için 2 su bardağı (400 gr) toz şeker', 'Kabartma tozu': '1 paket kabartma tozu (10 gr)', Limon: '1/2 adet limonun suyu' }),
+  r('Şehriyeli Pirinç Pilavı', '🍚', 25, 'Kolay', 'Ekonomik', ['Pirinç', 'Arpa şehriye', 'Tereyağı', 'Sıvı yağ'], ['Pirinci ılık suda 15 dakika bekletip suyu berraklaşana kadar yıkayın.', 'Tereyağı ve sıvı yağda arpa şehriyeyi rengi dönene kadar kavurun; süzülmüş pirinci ekleyip 2-3 dakika çevirin.', 'Ölçülü sıcak suyu ve tuzu ekleyin; kapağı kapalı kısık ateşte suyunu çekene kadar pişirip 10 dakika demlendirin.']),
+  r('Bulgur Pilavı', '🍅', 30, 'Kolay', 'Ekonomik', ['Bulgur', 'Soğan', 'Domates salçası', 'Domates', 'Sıvı yağ'], ['Soğanı küçük doğrayıp sıvı yağda orta ateşte yumuşatın; salçayı ekleyip 1 dakika kavurun.', 'Küp doğranmış domatesi ve bulguru ekleyip 2-3 dakika karıştırarak kavurun.', 'Sıcak su ve tuz ekleyip kapağı kapalı kısık ateşte suyunu çekene kadar pişirin; 10 dakika dinlendirin.']),
+  r('Salçalı Makarna', '🍝', 20, 'Kolay', 'Ekonomik', ['Makarna', 'Domates salçası', 'Tereyağı', 'Sıvı yağ', 'Sarımsak'], ['Makarnayı bol tuzlu kaynar suda paket süresinden 1 dakika kısa haşlayın; süzerken bir kepçe suyunu ayırın.', 'Tereyağı ve sıvı yağda ince doğranmış sarımsağı kısa süre çevirin; salçayı ekleyip kokusu çıkana kadar kavurun.', 'Ayırdığınız makarna suyundan birkaç kaşıkla sosu açın; makarnayı tavaya alıp harmanlayarak sıcak servis edin.']),
 ]
 
 export const substitutions = {
