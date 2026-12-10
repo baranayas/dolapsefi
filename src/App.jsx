@@ -1,12 +1,33 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Activity, ArrowLeft, ArrowRight, Bell, Check, ChefHat, ChevronRight, Clock3,
-  Droplets, Flame, GlassWater, Heart, House, Leaf, ListChecks, Megaphone,
-  Moon, Plus, Search, Share2, ShoppingBasket, Sparkles, Sun, Trash2, X,
+  Activity, ArrowLeft, ArrowRight, Bell, Camera, Check, ChefHat, ChevronRight,
+  Clock3, Droplets, Flame, GlassWater, Heart, House, ImageUp, Leaf,
+  ListChecks, LoaderCircle, Megaphone, Moon, Plus, Search, Settings, Share2,
+  ShoppingBasket, Sparkles, Sun, Trash2, X,
 } from 'lucide-react'
 import { pantryGroups, recipes, substitutions } from './recipes.js'
+import { identifyPantryIngredients } from './gemini.js'
 
 const readStored = (key) => JSON.parse(localStorage.getItem(key) || '[]')
+const defaultPantry = ['Yumurta', 'Domates', 'Soğan', 'Sıvı yağ', 'Makarna', 'Patates', 'Yoğurt']
+const pantryCatalog = pantryGroups.flatMap((group) => group.items.map(([name]) => name))
+const normalizeIngredient = (value) => value.toLocaleLowerCase('tr-TR')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/ı/g, 'i')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim()
+const pantryCatalogByName = new Map(pantryCatalog.map((name) => [normalizeIngredient(name), name]))
+const readPantry = () => {
+  try {
+    const stored = localStorage.getItem('dolapsefi-pantry')
+    if (stored === null) return defaultPantry
+    const parsed = JSON.parse(stored)
+    return Array.isArray(parsed) ? parsed.filter((item) => pantryCatalog.includes(item)) : defaultPantry
+  } catch {
+    return defaultPantry
+  }
+}
 const todayKey = () => {
   const date = new Date()
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -28,7 +49,7 @@ const readDailyGoal = () => {
 }
 
 function App() {
-  const [pantry, setPantry] = useState(['Yumurta', 'Domates', 'Soğan', 'Sıvı yağ', 'Makarna', 'Patates', 'Yoğurt'])
+  const [pantry, setPantry] = useState(readPantry)
   const [favorites, setFavorites] = useState(() => readStored('dolapsefi-favorites'))
   const [shoppingList, setShoppingList] = useState(() => readStored('dolapsefi-shopping'))
   const [dailyLog, setDailyLog] = useState(readDailyLog)
@@ -39,6 +60,17 @@ function App() {
   const [search, setSearch] = useState('')
   const [selectedRecipe, setSelectedRecipe] = useState(null)
   const [checkedIngredients, setCheckedIngredients] = useState([])
+  const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem('dolapai-gemini-api-key') || '')
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false)
+  const [pendingImage, setPendingImage] = useState(null)
+  const [scanMessage, setScanMessage] = useState(null)
+  const [isScanning, setIsScanning] = useState(false)
+  const cameraInputRef = useRef(null)
+  const galleryInputRef = useRef(null)
+
+  useEffect(() => {
+    localStorage.setItem('dolapsefi-pantry', JSON.stringify(pantry))
+  }, [pantry])
 
   useEffect(() => {
     localStorage.setItem('dolapsefi-favorites', JSON.stringify(favorites))
@@ -105,6 +137,60 @@ function App() {
   const addMissingToList = (ingredients) => setShoppingList((current) =>
     [...new Set([...current, ...ingredients])])
 
+  const scanFridgeImage = async (file, apiKey = geminiApiKey) => {
+    setIsScanning(true)
+    setScanMessage({ type: 'loading', text: 'Fotoğraf Gemini ile inceleniyor...' })
+    try {
+      const detected = await identifyPantryIngredients(file, apiKey, pantryCatalog)
+      const recognized = [...new Set(detected
+        .map((item) => pantryCatalogByName.get(normalizeIngredient(item)))
+        .filter(Boolean))]
+      if (!recognized.length) {
+        setScanMessage({ type: 'error', text: 'Katalogdaki malzemeler fotoğrafta eşleştirilemedi. Daha aydınlık ve dolabı net gösteren bir fotoğraf deneyin.' })
+        return
+      }
+      setPantry((current) => [...new Set([...current, ...recognized])])
+      setScanMessage({ type: 'success', ingredients: recognized })
+    } catch (error) {
+      setScanMessage({ type: 'error', text: error.message || 'Fotoğraf taranamadı. Tekrar deneyin.' })
+    } finally {
+      setIsScanning(false)
+    }
+  }
+
+  const handleImageSelected = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setScanMessage({ type: 'error', text: 'Lütfen bir görsel dosyası seçin.' })
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setScanMessage({ type: 'error', text: 'Fotoğraf en fazla 10 MB olabilir.' })
+      return
+    }
+    if (!geminiApiKey) {
+      setPendingImage(file)
+      setAiSettingsOpen(true)
+      setScanMessage({ type: 'info', text: 'Taramaya devam etmek için önce Gemini API anahtarını kaydet.' })
+      return
+    }
+    scanFridgeImage(file)
+  }
+
+  const saveGeminiApiKey = (apiKey) => {
+    const cleanedKey = apiKey.trim()
+    localStorage.setItem('dolapai-gemini-api-key', cleanedKey)
+    setGeminiApiKey(cleanedKey)
+    setAiSettingsOpen(false)
+    if (pendingImage && cleanedKey) {
+      const image = pendingImage
+      setPendingImage(null)
+      scanFridgeImage(image, cleanedKey)
+    }
+  }
+
   const addDailyMeal = (name, calories) => {
     const meal = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -144,12 +230,12 @@ function App() {
     <div className="app-shell min-h-screen">
       <header className="app-header sticky top-0 z-30">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between px-5 sm:px-8">
-          <button onClick={() => { setSelectedRecipe(null); setActiveTab('Kilerim') }} className="brand-lockup" aria-label="DolapŞefi ana sayfa">
+          <button onClick={() => { setSelectedRecipe(null); setActiveTab('Kilerim') }} className="brand-lockup" aria-label="DolapAI ana sayfa">
             <span className="brand-mark"><ChefHat size={20} strokeWidth={2.2} /></span>
-            <span className="brand-name">dolap<span>şefi</span></span>
+            <span className="brand-name">Dolap<span>AI</span></span>
           </button>
           <div className="flex items-center gap-2">
-            <span className="hidden text-xs font-medium text-stone-500 sm:block">Mutfağın hep yanında</span>
+            <span className="hidden text-xs font-medium text-stone-500 sm:block">Akıllı Kiler · AI Fotoğraf Tarama & Kalori Asistanı</span>
             <button
               className="theme-toggle"
               onClick={() => setDarkMode((value) => !value)}
@@ -193,9 +279,9 @@ function App() {
               <div className="hero-orb hero-orb-one" />
               <div className="hero-orb hero-orb-two" />
               <div className="relative z-10 max-w-xl">
-                <span className="eyebrow"><Sparkles size={14} /> MUTFAKTA İLHAM VAR</span>
+                <span className="eyebrow"><Sparkles size={14} /> DOLAPAI · AKILLI KİLER</span>
                 <h1>Bugün ne<br className="sm:hidden" /> pişirsek?</h1>
-                <p className="hero-copy">Dolabındakileri seç, sana en güzel tarifleri<br className="hidden sm:block" /> birlikte bulalım.</p>
+                <p className="hero-copy">Fotoğrafını tara, malzemelerine uygun tarifleri<br className="hidden sm:block" /> ve günlük kalori hedefini kolayca takip et.</p>
                 <button className="hero-cta" onClick={() => document.getElementById('pantry')?.scrollIntoView({ behavior: 'smooth' })}>
                   Hemen keşfet <ArrowRight size={16} />
                 </button>
@@ -212,6 +298,31 @@ function App() {
 
             {activeTab === 'Kilerim' && (
               <section id="pantry" className="pantry-section">
+                <div className="pantry-scan-bar">
+                  <div className="pantry-scan-copy">
+                    <span className="pantry-scan-icon"><Sparkles size={19} /></span>
+                    <div><h3>Akıllı Kiler</h3><p>Fotoğrafını tara, malzemelerin ve tariflerin hemen eşleşsin.</p></div>
+                  </div>
+                  <div className="pantry-scan-actions">
+                    <input ref={cameraInputRef} className="scan-file-input" type="file" accept="image/*" capture="environment" onChange={handleImageSelected} aria-label="Dolap fotoğrafı çek" />
+                    <input ref={galleryInputRef} className="scan-file-input" type="file" accept="image/*" onChange={handleImageSelected} aria-label="Galeriden fotoğraf seç" />
+                    <button className="scan-primary-button" type="button" disabled={isScanning} onClick={() => cameraInputRef.current?.click()}>
+                      {isScanning ? <LoaderCircle size={17} className="spin-icon" /> : <Camera size={17} />}
+                      {isScanning ? 'Taranıyor...' : 'Dolabının Fotoğrafını Çek / Yükle'}
+                    </button>
+                    <button className="scan-gallery-button" type="button" disabled={isScanning} onClick={() => galleryInputRef.current?.click()}><ImageUp size={16} /> Galeri</button>
+                    <button className="ai-settings-button" type="button" onClick={() => setAiSettingsOpen(true)}><Settings size={16} /> AI Ayarları</button>
+                  </div>
+                  {scanMessage && (
+                    <div className={`scan-message scan-message-${scanMessage.type}`} role="status" aria-live="polite">
+                      {scanMessage.type === 'success'
+                        ? <><Check size={15} /><span>{scanMessage.ingredients.length} malzeme kilerinde işaretlendi: {scanMessage.ingredients.join(', ')}. Tarif eşleşmeleri güncellendi.</span></>
+                        : scanMessage.type === 'loading'
+                          ? <><LoaderCircle size={15} className="spin-icon" /><span>{scanMessage.text}</span></>
+                          : <><span>{scanMessage.text}</span><button type="button" aria-label="Tarama mesajını kapat" onClick={() => setScanMessage(null)}><X size={15} /></button></>}
+                    </div>
+                  )}
+                </div>
                 <div className="section-heading">
                   <div>
                     <span className="section-kicker">ÖNCE BİR BAKALIM</span>
@@ -297,6 +408,14 @@ function App() {
             ))}
           </div>
         </nav>
+      )}
+      {aiSettingsOpen && (
+        <AiSettingsModal
+          apiKey={geminiApiKey}
+          onClose={() => { setAiSettingsOpen(false); setPendingImage(null) }}
+          onSave={saveGeminiApiKey}
+          onClear={() => saveGeminiApiKey('')}
+        />
       )}
     </div>
   )
@@ -444,6 +563,71 @@ function DailyLog({ dailyLog, calorieGoal, setCalorieGoal, onAddMeal, onRemoveMe
         )}
       </section>
     </section>
+  )
+}
+
+function AiSettingsModal({ apiKey, onClose, onSave, onClear }) {
+  const [draftKey, setDraftKey] = useState(apiKey)
+  const [showKey, setShowKey] = useState(false)
+  const inputRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    inputRef.current?.focus()
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onCloseRef.current()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
+
+  const submit = (event) => {
+    event.preventDefault()
+    onSave(draftKey)
+  }
+
+  return (
+    <div className="ai-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section className="ai-settings-modal" role="dialog" aria-modal="true" aria-labelledby="ai-settings-title">
+        <div className="ai-modal-heading">
+          <div className="ai-modal-icon"><Sparkles size={20} /></div>
+          <button type="button" className="ai-modal-close" aria-label="Ayarları kapat" onClick={onClose}><X size={19} /></button>
+          <span className="section-kicker">DOLAPAI · GÖRÜNTÜ TARAMA</span>
+          <h2 id="ai-settings-title">AI Ayarları</h2>
+          <p>Malzemeleri fotoğraftan tanımak için Google Gemini API anahtarını ekle.</p>
+        </div>
+        <form onSubmit={submit}>
+          <label className="api-key-label" htmlFor="gemini-api-key">Gemini API anahtarı</label>
+          <div className="api-key-input-wrap">
+            <input
+              ref={inputRef}
+              id="gemini-api-key"
+              type={showKey ? 'text' : 'password'}
+              autoComplete="off"
+              spellCheck="false"
+              required
+              value={draftKey}
+              onChange={(event) => setDraftKey(event.target.value)}
+              placeholder="AIza..."
+            />
+            <button type="button" onClick={() => setShowKey((visible) => !visible)}>{showKey ? 'Gizle' : 'Göster'}</button>
+          </div>
+          <p className="api-key-help">Ücretsiz anahtarını <a href="https://google.com" target="_blank" rel="noreferrer">Google’da al <ArrowRight size={12} /></a></p>
+          <p className="api-key-privacy">Anahtar bu tarayıcıda saklanır ve fotoğrafla birlikte doğrudan Google Gemini’ye gönderilir. Sunucumuza kaydedilmez.</p>
+          <div className="ai-modal-actions">
+            {apiKey && <button className="api-key-clear" type="button" onClick={onClear}>Anahtarı sil</button>}
+            <button className="ai-modal-cancel" type="button" onClick={onClose}>Vazgeç</button>
+            <button className="ai-modal-save" type="submit"><Check size={16} /> Kaydet</button>
+          </div>
+        </form>
+      </section>
+    </div>
   )
 }
 

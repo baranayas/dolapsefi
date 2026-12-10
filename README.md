@@ -1,6 +1,8 @@
-# DolapŞefi
+# DolapAI
 
-Evdeki malzemelerle yapılabilecek Türk mutfağı tariflerini keşfetmek için mobil öncelikli bir PWA.
+Akıllı kiler, AI fotoğraf tarama ve kalori asistanı. Fotoğraftan kiler malzemelerini tanıyın, Türk mutfağı tariflerini keşfedin ve günlük kalori/su takibini yapın.
+
+Fotoğraf taraması, tarayıcıda saklanan Google Gemini API anahtarıyla doğrudan Google Gemini API üzerinden çalışır.
 
 ## Geliştirme
 

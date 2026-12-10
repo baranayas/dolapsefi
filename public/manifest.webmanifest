@@ -1,7 +1,7 @@
 {
-  "name": "DolapŞefi — Elimdekilerle Ne Pişirsem?",
-  "short_name": "DolapŞefi",
-  "description": "Evdeki malzemelerinle bugün ne pişirsen?",
+  "name": "DolapAI — Akıllı Kiler, AI Fotoğraf Tarama & Kalori Asistanı",
+  "short_name": "DolapAI",
+  "description": "Akıllı kiler, AI fotoğraf tarama ve kalori asistanı.",
   "lang": "tr",
   "start_url": "/",
   "scope": "/",

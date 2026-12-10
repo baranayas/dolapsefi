@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dolapsefi-v1'
+const CACHE_NAME = 'dolapai-v1'
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg', '/favicon.svg']
 
 self.addEventListener('install', (event) => {
@@ -11,7 +11,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key.startsWith('dolapsefi-') && key !== CACHE_NAME)
+      keys.filter((key) => (key.startsWith('dolapsefi-') || key.startsWith('dolapai-')) && key !== CACHE_NAME)
         .map((key) => caches.delete(key)),
     )),
   )
