@@ -1,17 +1,39 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, Check, ChefHat, ChevronRight, Clock3, Heart,
-  House, Leaf, ListChecks, Megaphone, Moon, Plus, Search, Share2,
-  ShoppingBasket, Sparkles, Sun, UtensilsCrossed, X,
+  Activity, ArrowLeft, ArrowRight, Bell, Check, ChefHat, ChevronRight, Clock3,
+  Droplets, Flame, GlassWater, Heart, House, Leaf, ListChecks, Megaphone,
+  Moon, Plus, Search, Share2, ShoppingBasket, Sparkles, Sun, Trash2, X,
 } from 'lucide-react'
 import { pantryGroups, recipes, substitutions } from './recipes.js'
 
 const readStored = (key) => JSON.parse(localStorage.getItem(key) || '[]')
+const todayKey = () => {
+  const date = new Date()
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+const emptyDailyLog = () => ({ date: todayKey(), meals: [], waterMl: 0 })
+const readDailyLog = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem('dolapsefi-daily-log') || 'null')
+    return stored?.date === todayKey()
+      ? { date: stored.date, meals: Array.isArray(stored.meals) ? stored.meals : [], waterMl: Math.max(0, Number(stored.waterMl) || 0) }
+      : emptyDailyLog()
+  } catch {
+    return emptyDailyLog()
+  }
+}
+const readDailyGoal = () => {
+  const value = Number(localStorage.getItem('dolapsefi-calorie-goal'))
+  return Number.isFinite(value) && value >= 500 ? value : 2000
+}
 
 function App() {
   const [pantry, setPantry] = useState(['Yumurta', 'Domates', 'Soğan', 'Sıvı yağ', 'Makarna', 'Patates', 'Yoğurt'])
   const [favorites, setFavorites] = useState(() => readStored('dolapsefi-favorites'))
   const [shoppingList, setShoppingList] = useState(() => readStored('dolapsefi-shopping'))
+  const [dailyLog, setDailyLog] = useState(readDailyLog)
+  const [calorieGoal, setCalorieGoal] = useState(readDailyGoal)
+  const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem('dolapsefi-water-reminder') === 'true')
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('dolapsefi-dark') === 'true')
   const [activeTab, setActiveTab] = useState('Kilerim')
   const [search, setSearch] = useState('')
@@ -25,6 +47,33 @@ function App() {
   useEffect(() => {
     localStorage.setItem('dolapsefi-shopping', JSON.stringify(shoppingList))
   }, [shoppingList])
+
+  useEffect(() => {
+    localStorage.setItem('dolapsefi-daily-log', JSON.stringify(dailyLog))
+  }, [dailyLog])
+
+  useEffect(() => {
+    localStorage.setItem('dolapsefi-calorie-goal', String(calorieGoal))
+  }, [calorieGoal])
+
+  useEffect(() => {
+    localStorage.setItem('dolapsefi-water-reminder', String(remindersEnabled))
+  }, [remindersEnabled])
+
+  useEffect(() => {
+    const rollover = window.setInterval(() => {
+      setDailyLog((current) => current.date === todayKey() ? current : emptyDailyLog())
+    }, 60_000)
+    return () => window.clearInterval(rollover)
+  }, [])
+
+  useEffect(() => {
+    if (!remindersEnabled || !('Notification' in window) || Notification.permission !== 'granted') return undefined
+    const reminder = window.setInterval(() => {
+      new Notification('Su içme zamanı', { body: 'Kendine kısa bir mola verip bir bardak su iç.' })
+    }, 2 * 60 * 60 * 1000)
+    return () => window.clearInterval(reminder)
+  }, [remindersEnabled])
 
   useEffect(() => {
     localStorage.setItem('dolapsefi-dark', String(darkMode))
@@ -56,6 +105,29 @@ function App() {
   const addMissingToList = (ingredients) => setShoppingList((current) =>
     [...new Set([...current, ...ingredients])])
 
+  const addDailyMeal = (name, calories) => {
+    const meal = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name,
+      calories: Number(calories),
+      time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+    }
+    setDailyLog((current) => {
+      const base = current.date === todayKey() ? current : emptyDailyLog()
+      return { ...base, meals: [...base.meals, meal] }
+    })
+  }
+
+  const addWater = (amount = 250) => setDailyLog((current) => {
+    const base = current.date === todayKey() ? current : emptyDailyLog()
+    return { ...base, waterMl: Math.max(0, base.waterMl + amount) }
+  })
+
+  const removeDailyMeal = (id) => setDailyLog((current) => ({
+    ...current,
+    meals: current.meals.filter((meal) => meal.id !== id),
+  }))
+
   const openRecipe = (recipe) => {
     setSelectedRecipe(recipe)
     setCheckedIngredients(recipe.ingredients.filter((ingredient) => pantry.includes(ingredient)))
@@ -63,7 +135,7 @@ function App() {
 
   const tabs = [
     { name: 'Kilerim', icon: House },
-    { name: 'Tarifler', icon: UtensilsCrossed },
+    { name: 'Günlüğüm', icon: Activity },
     { name: 'Favoriler', icon: Heart },
     { name: 'Eksik Listesi', icon: ListChecks },
   ]
@@ -100,6 +172,18 @@ function App() {
             onBack={() => setSelectedRecipe(null)}
             onFavorite={() => toggleFavorite(selectedRecipe.id)}
             onAddMissing={() => addMissingToList(selectedRecipe.missing)}
+            onLogMeal={() => addDailyMeal(selectedRecipe.name, selectedRecipe.calories)}
+          />
+        ) : activeTab === 'Günlüğüm' ? (
+          <DailyLog
+            dailyLog={dailyLog}
+            calorieGoal={calorieGoal}
+            setCalorieGoal={setCalorieGoal}
+            onAddMeal={addDailyMeal}
+            onRemoveMeal={removeDailyMeal}
+            onAddWater={addWater}
+            remindersEnabled={remindersEnabled}
+            setRemindersEnabled={setRemindersEnabled}
           />
         ) : activeTab === 'Eksik Listesi' ? (
           <ShoppingList items={shoppingList} onRemove={(item) => setShoppingList((list) => list.filter((entry) => entry !== item))} onClear={() => setShoppingList([])} />
@@ -126,7 +210,7 @@ function App() {
               <span className="hero-sticker"><span>♡</span> ev yapımı, sevgiyle</span>
             </section>
 
-            {activeTab !== 'Favoriler' && (
+            {activeTab === 'Kilerim' && (
               <section id="pantry" className="pantry-section">
                 <div className="section-heading">
                   <div>
@@ -218,6 +302,151 @@ function App() {
   )
 }
 
+function DailyLog({ dailyLog, calorieGoal, setCalorieGoal, onAddMeal, onRemoveMeal, onAddWater, remindersEnabled, setRemindersEnabled }) {
+  const [mealName, setMealName] = useState('')
+  const [mealCalories, setMealCalories] = useState('')
+  const [goalDraft, setGoalDraft] = useState(String(calorieGoal))
+  const [reminderMessage, setReminderMessage] = useState('')
+  const caloriesToday = dailyLog.meals.reduce((total, meal) => total + Number(meal.calories || 0), 0)
+  const calorieProgress = Math.min((caloriesToday / calorieGoal) * 100, 100)
+  const waterProgress = Math.min((dailyLog.waterMl / 2500) * 100, 100)
+  const glasses = Math.floor(dailyLog.waterMl / 250)
+
+  useEffect(() => setGoalDraft(String(calorieGoal)), [calorieGoal])
+
+  const saveGoal = () => {
+    const nextGoal = Number(goalDraft)
+    if (Number.isFinite(nextGoal) && nextGoal >= 500 && nextGoal <= 10000) {
+      setCalorieGoal(nextGoal)
+      return
+    }
+    setGoalDraft(String(calorieGoal))
+  }
+
+  const submitMeal = (event) => {
+    event.preventDefault()
+    const calories = Number(mealCalories)
+    if (!mealName.trim() || !Number.isFinite(calories) || calories <= 0) return
+    onAddMeal(mealName.trim(), calories)
+    setMealName('')
+    setMealCalories('')
+  }
+
+  const toggleReminder = async () => {
+    setReminderMessage('')
+    if (remindersEnabled) {
+      setRemindersEnabled(false)
+      setReminderMessage('Su hatırlatıcısı kapatıldı.')
+      return
+    }
+    if (!('Notification' in window)) {
+      setReminderMessage('Bu tarayıcı bildirimleri desteklemiyor.')
+      return
+    }
+    try {
+      const permission = window.Notification.permission === 'granted'
+        ? 'granted'
+        : await window.Notification.requestPermission()
+      if (permission === 'granted') {
+        setRemindersEnabled(true)
+        setReminderMessage('Hatırlatıcı açık. Uygulama açıkken 2 saatte bir bildirim alacaksın.')
+      } else {
+        setReminderMessage('Bildirim izni verilmedi. Tarayıcı ayarlarından izin vererek tekrar deneyebilirsin.')
+      }
+    } catch {
+      setReminderMessage('Bildirim izni şu anda alınamadı.')
+    }
+  }
+
+  return (
+    <section className="daily-page">
+      <header className="daily-heading">
+        <div>
+          <span className="section-kicker">BUGÜNÜN RİTMİ</span>
+          <h1>Günlüğüm</h1>
+          <p>{new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        </div>
+        <span className="daily-entry-count"><Activity size={15} /> {dailyLog.meals.length} öğün kaydı</span>
+      </header>
+
+      <div className="daily-dashboard">
+        <section className="daily-panel calorie-panel">
+          <div className="daily-panel-heading">
+            <div className="daily-icon calorie-icon"><Flame size={18} /></div>
+            <div><span className="section-kicker">KALORİ TAKİBİ</span><h2>Günlük enerji</h2></div>
+          </div>
+          <div className="calorie-totals">
+            <strong>{caloriesToday.toLocaleString('tr-TR')}</strong>
+            <span> / {calorieGoal.toLocaleString('tr-TR')} kcal</span>
+          </div>
+          <div className="calorie-progress" role="progressbar" aria-label="Günlük kalori hedefi" aria-valuemin="0" aria-valuemax={calorieGoal} aria-valuenow={caloriesToday}>
+            <span style={{ width: `${calorieProgress}%` }} />
+          </div>
+          <p className="daily-progress-copy">{caloriesToday > calorieGoal
+            ? `${(caloriesToday - calorieGoal).toLocaleString('tr-TR')} kcal hedefin üzerinde`
+            : `${(calorieGoal - caloriesToday).toLocaleString('tr-TR')} kcal hedefin kaldı`}</p>
+          <label className="goal-field" htmlFor="calorie-goal">
+            <span>Günlük hedef</span>
+            <span className="goal-input-wrap"><input id="calorie-goal" type="number" min="500" max="10000" step="50" value={goalDraft} onChange={(event) => setGoalDraft(event.target.value)} onBlur={saveGoal} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} /><span>kcal</span></span>
+          </label>
+          <form className="manual-meal-form" onSubmit={submitMeal}>
+            <h3>Ek öğün veya atıştırmalık</h3>
+            <label>Öğün adı<input required value={mealName} onChange={(event) => setMealName(event.target.value)} placeholder="Örn. Elma ve yoğurt" /></label>
+            <div className="manual-meal-row">
+              <label>Kalori<input required type="number" min="1" step="1" value={mealCalories} onChange={(event) => setMealCalories(event.target.value)} placeholder="kcal" /></label>
+              <button type="submit"><Plus size={16} /> Ekle</button>
+            </div>
+          </form>
+        </section>
+
+        <section className="daily-panel water-panel">
+          <div className="daily-panel-heading">
+            <div className="daily-icon water-icon"><Droplets size={18} /></div>
+            <div><span className="section-kicker">SU TAKİBİ</span><h2>Biraz su molası</h2></div>
+          </div>
+          <div className="water-ring" style={{ '--water-progress': `${waterProgress}%` }} role="progressbar" aria-label="Günlük su hedefi" aria-valuemin="0" aria-valuemax="2500" aria-valuenow={dailyLog.waterMl}>
+            <div className="water-ring-center">
+              <Droplets size={21} />
+              <strong>{dailyLog.waterMl.toLocaleString('tr-TR')}</strong>
+              <span>ml içildi</span>
+            </div>
+          </div>
+          <p className="water-goal-copy"><strong>{glasses} / 10 bardak</strong><span>Günlük hedef 2.500 ml</span></p>
+          <button className="water-add-button" onClick={onAddWater}><GlassWater size={18} /> +1 Bardak <span>(250 ml)</span></button>
+          {dailyLog.waterMl >= 250 && <button className="water-undo-button" onClick={() => onAddWater(-250)}>Son bardağı geri al</button>}
+          <div className="reminder-control">
+            <div className="reminder-copy"><Bell size={16} /><span><strong>Su hatırlatıcısı</strong><small>Her 2 saatte bir</small></span></div>
+            <button type="button" className={`reminder-switch ${remindersEnabled ? 'is-on' : ''}`} role="switch" aria-checked={remindersEnabled} aria-label="Su hatırlatıcısını aç veya kapat" onClick={toggleReminder}><span /></button>
+          </div>
+          {reminderMessage && <p className="reminder-message" role="status">{reminderMessage}</p>}
+          {remindersEnabled && <p className="reminder-note">Bildirimler uygulama açıkken gönderilir.</p>}
+        </section>
+      </div>
+
+      <section className="daily-panel meal-log-panel">
+        <div className="daily-panel-heading meal-log-heading">
+          <div><span className="section-kicker">BUGÜNÜN KAYITLARI</span><h2>Yediklerim</h2></div>
+          <span className="meal-log-total">{caloriesToday.toLocaleString('tr-TR')} kcal</span>
+        </div>
+        {dailyLog.meals.length ? (
+          <ul className="meal-log-list">
+            {dailyLog.meals.map((meal) => (
+              <li key={meal.id}>
+                <span className="meal-log-time">{meal.time || 'Bugün'}</span>
+                <span className="meal-log-name">{meal.name}</span>
+                <strong>{Number(meal.calories).toLocaleString('tr-TR')} kcal</strong>
+                <button onClick={() => onRemoveMeal(meal.id)} aria-label={`${meal.name} kaydını sil`}><Trash2 size={16} /></button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="daily-empty"><span>🍽️</span><p>Henüz öğün eklemedin. Tarifinden veya yukarıdaki formdan kayda başlayabilirsin.</p></div>
+        )}
+      </section>
+    </section>
+  )
+}
+
 function RecipeCard({ recipe, index, favorite, onOpen, onFavorite }) {
   const status = recipe.missing.length === 0
     ? { text: 'Hemen yapabilirsin', className: 'match-perfect' }
@@ -255,8 +484,9 @@ function RecipeCard({ recipe, index, favorite, onOpen, onFavorite }) {
   )
 }
 
-function RecipeDetail({ recipe, pantry, favorites, checkedIngredients, setCheckedIngredients, onBack, onFavorite, onAddMissing }) {
+function RecipeDetail({ recipe, pantry, favorites, checkedIngredients, setCheckedIngredients, onBack, onFavorite, onAddMissing, onLogMeal }) {
   const isFavorite = favorites.includes(recipe.id)
+  const [mealLogged, setMealLogged] = useState(false)
   return (
     <article className="detail-page">
       <button className="back-button" onClick={onBack}><ArrowLeft size={17} /> Tariflere dön</button>
@@ -322,6 +552,9 @@ function RecipeDetail({ recipe, pantry, favorites, checkedIngredients, setChecke
         </section>
       </div>
       <div className="detail-actions">
+        <button className="log-meal-button" onClick={() => { onLogMeal(); setMealLogged(true) }}>
+          <Plus size={17} /> {mealLogged ? 'Günlüğe eklendi · Tekrar ekle' : 'Bugün Yediklerime Ekle'}
+        </button>
         <a
           className="whatsapp-share"
           href={`https://wa.me/?text=${encodeURIComponent(`🍽️ ${recipe.name}\n\nMalzemeler: ${recipe.ingredients.map((ingredient) => recipe.ingredientAmounts[ingredient]).join(', ')}\n\nTarife göz at: ${window.location.origin}`)}`}
