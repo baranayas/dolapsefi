@@ -1,5 +1,12 @@
 const CACHE_NAME = 'dolapai-v1'
-const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/icon.svg', '/favicon.svg']
+const APP_SHELL = [
+  '/',
+  '/manifest.webmanifest',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icons/icon.svg',
+  '/favicon.svg',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
