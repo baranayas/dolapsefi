@@ -2,7 +2,7 @@
 
 Akıllı kiler, AI fotoğraf tarama ve kalori asistanı. Fotoğraftan kiler malzemelerini tanıyın, Türk mutfağı tariflerini keşfedin ve günlük kalori/su takibini yapın.
 
-Fotoğraf taraması, tarayıcıda saklanan Google Gemini API anahtarıyla doğrudan Google Gemini API üzerinden çalışır.
+Fotoğraf taraması Vercel `/api/scan-fridge` fonksiyonundan Google Gemini Vision'a gönderilir. Vercel proje ayarlarında `GEMINI_API_KEY` ortam değişkenini tanımlayın; anahtar tarayıcıya gönderilmez.
 
 ## Geliştirme
 
